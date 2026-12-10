@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "mypart")(type "KiCad")(uri "${KIPRJMOD}/mypart.pretty")(options "")(descr "Project footprints: Littelfuse SSA5931 shunt"))
+)
