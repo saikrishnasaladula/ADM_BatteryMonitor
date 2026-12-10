@@ -23,8 +23,8 @@ Datasheets for the main components on the Intelligent Battery Monitor PCB (Rev A
 | Part | Ref | Role on the board | Source |
 | --- | --- | --- | --- |
 | ADM2587E | U6 | Isolated RS485 transceiver | [analog.com](https://www.analog.com/media/en/technical-documentation/data-sheets/adm2582e-2587e.pdf) |
-| FM24W256 | U8 | 32 KB I²C FRAM | [infineon.com](https://www.infineon.com) (search "FM24W256") |
-| SM712 | D11 | RS485 surge protection | [semtech.com](https://www.semtech.com/products/circuit-protection/tvs-diodes/sm712) |
-| SMCJ36CA | D1 | Input TVS diode | [littelfuse.com](https://www.littelfuse.com) (search "SMCJ") |
-| BZT52H-C12 | D2 | 12 V Zener, MOSFET gate clamp | [nexperia.com](https://www.nexperia.com) (search "BZT52H") |
-| 0.5 mΩ shunt | R25 | Current-sense shunt | Manufacturer of the fitted part |
+| FM24W256 | U8 | 32 KB I²C FRAM | [infineon.com](https://www.infineon.com/assets/row/public/documents/10/49/infineon-fm24w256-256-kbit-32k-x-8-serial-i2c-f-ram-datasheet-en.pdf)) |
+| SM712 | D11 | RS485 surge protection | [https://www.lcsc.com/datasheet/C293966.pdf] |
+| SMCJ36CA | D1 | Input TVS diode | [littelfuse.com](https://www.alldatasheet.com/datasheet-pdf/view/59348/DIODES/SMCJ36CA.html) |
+| BZT52H-C12 | D2 | 12 V Zener, MOSFET gate clamp | [(https://www.lcsc.com/datasheet/C7507961.pdf)]|
+| 0.5 mΩ shunt | R25 | Current-sense shunt | [((https://www.littelfuse.com/assetdocs/littelfuse-current-shunt-resistor-ssa-datasheet?assetguid=70d56cd7-0fc3-4a62-93c9-7bee8cc82f45))] |
