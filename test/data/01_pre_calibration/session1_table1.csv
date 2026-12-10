@@ -1,0 +1,10 @@
+supply_set_V,supply_current_A,monitor_voltage_V,monitor_current_plus_A,current_error_A,note
+5,0.9,5,,,monitor current overwritten in notebook (0.81 or 0.84)
+6,1.1,6,0.94,-0.16,
+7,1.32,7.0,1.15,-0.17,
+8,1.5,8.01,1.33,-0.17,
+9,1.72,9.05,1.54,-0.18,
+10,1.9,10.11,1.73,-0.17,
+11,2.1,11.14,1.92,-0.18,
+12,2.3,12.18,2.12,-0.18,
+13,2.5,13.2,2.32,-0.18,

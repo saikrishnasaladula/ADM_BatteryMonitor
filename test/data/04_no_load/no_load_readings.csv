@@ -1,0 +1,4 @@
+supply_set_V,monitor_V,monitor_current_A,voltage_diff_V,voltage_diff_pct,photos
+23.0,23.04,0.0,0.04,0.17,23V_*.jpeg
+22.0,22.04,0.0,0.04,0.18,22V_*.jpeg
+21.0,21.04,0.0,0.04,0.19,21V_*.jpeg

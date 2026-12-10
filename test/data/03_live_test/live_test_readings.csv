@@ -1,0 +1,5 @@
+supply_set_V,supply_current_A,meter_V,monitor_V,monitor_current_A,voltage_diff_V,current_error_A,photos
+6,1.08,5.599,5.52,1.09,-0.08,0.01,06V_*.jpeg
+8,1.45 (first digit unclear in photo),7.472,7.39,1.48,-0.08,0.03,08V_*.jpeg
+9,1.63 (first digit unclear in photo),8.433,8.35,1.64,-0.08,0.01,09V_*.jpeg
+10,1.78,9.376,9.3,1.7,-0.08,-0.08,10V_*.jpeg

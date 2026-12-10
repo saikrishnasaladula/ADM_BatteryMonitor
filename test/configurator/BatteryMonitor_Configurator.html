@@ -2,10 +2,919 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>BatteryMonitor Configurator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battery monitor setup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  --bg: #E4E9E7;
+  --panel: #F4F6F5;
+  --field: #FFFFFF;
+  --ink: #1D2927;
+  --muted: #5A6966;
+  --line: #C3CCC9;
+  --accent: #1E6B57;
+  --accent-ink: #FFFFFF;
+  --charge: #2A6FA8;
+  --drain: #B5701A;
+  --danger: #A8392A;
+  --hatch: #B9C3C0;
+  --log-bg: #DCE2E0;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141B1A;
+    --panel: #1C2524;
+    --field: #232E2C;
+    --ink: #E2E9E7;
+    --muted: #94A4A0;
+    --line: #34423F;
+    --accent: #5DBB9C;
+    --accent-ink: #0E1A16;
+    --charge: #6CA8DA;
+    --drain: #E0A04E;
+    --danger: #E77B68;
+    --hatch: #3A4845;
+    --log-bg: #172020;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Barlow", "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- top bar ---------- */
+.bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  padding: 14px clamp(16px, 4vw, 40px);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.bar h1 { font-size: 1.25rem; font-weight: 700; margin: 0; margin-right: auto; letter-spacing: -0.01em; }
+.conn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.conn label { color: var(--muted); font-size: 0.9rem; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; margin-right: 6px; vertical-align: middle; }
+.dot.on { background: var(--accent); }
+.dot.demo { background: var(--drain); }
+#connText { font-size: 0.95rem; color: var(--muted); min-width: 9ch; }
+
+button {
+  border: 1px solid var(--line); background: var(--field);
+  padding: 7px 14px; border-radius: 6px; cursor: pointer; font-weight: 500;
+}
+button:hover:not(:disabled) { border-color: var(--muted); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+select, input[type=number], input[type=text] {
+  background: var(--field); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 8px; min-width: 0;
+}
+
+/* ---------- live view ---------- */
+.live { padding: clamp(20px, 4vw, 40px) clamp(16px, 4vw, 40px) 8px; }
+.gauge-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; max-width: 980px; }
+.battery {
+  position: relative; flex: 1; height: clamp(90px, 14vw, 140px);
+  border: 4px solid var(--ink); border-radius: 14px; padding: 6px;
+}
+.nub { width: 14px; height: clamp(34px, 5vw, 54px); background: var(--ink); border-radius: 0 6px 6px 0; }
+.capacity {
+  position: absolute; inset: 6px;
+  background: repeating-linear-gradient(135deg, var(--hatch) 0 5px, transparent 5px 11px);
+  border-radius: 7px;
+}
+.usable {
+  position: absolute; top: 6px; bottom: 6px; left: 6px;
+  background: var(--panel); border-radius: 7px;
+  border-right: 2px dashed var(--muted);
+  transition: width 0.6s ease;
+}
+.fill {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  background: var(--accent); border-radius: 6px;
+  transition: width 0.6s ease, background-color 0.3s;
+}
+.lost-label {
+  position: absolute; right: 14px; bottom: 10px; font-size: 0.85rem; color: var(--muted);
+  background: var(--panel); padding: 0 6px; border-radius: 4px;
+}
+.soc-block { min-width: 9ch; }
+.soc-num {
+  font-family: "Barlow Semi Condensed", "Barlow", sans-serif; font-weight: 600;
+  font-size: clamp(2.8rem, 7vw, 4.4rem); line-height: 1;
+}
+.soc-num small { font-size: 0.45em; font-weight: 500; margin-left: 4px; color: var(--muted); }
+.soc-cap { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+.cell { display: flex; align-items: center; flex: 1 1 260px; }
+
+.readings {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 4px 28px; max-width: 980px; margin-top: 18px;
+}
+.reading .k { color: var(--muted); font-size: 0.9rem; }
+.reading .v {
+  font-family: "Barlow Semi Condensed", "Barlow", sans-serif;
+  font-size: 1.6rem; font-weight: 600; line-height: 1.2;
+}
+.state-charge { color: var(--charge); }
+.state-drain { color: var(--drain); }
+.empty-note { color: var(--muted); max-width: 70ch; margin: 14px 0 0; }
+.warn { color: var(--danger); }
+
+/* ---------- settings ---------- */
+.settings { padding: 24px clamp(16px, 4vw, 40px) 0; max-width: 1060px; }
+.actions {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+#msg { margin-left: 8px; font-size: 0.95rem; }
+#msg.err { color: var(--danger); }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 40px; }
+fieldset { border: none; padding: 0; margin: 22px 0 6px; min-width: 0; }
+legend { font-weight: 700; font-size: 1.05rem; padding: 0; margin-bottom: 4px; }
+.group-note { color: var(--muted); font-size: 0.9rem; margin: 0 0 8px; max-width: 60ch; }
+.row {
+  display: grid; grid-template-columns: 1fr 132px; gap: 4px 12px; align-items: center;
+  padding: 7px 0; border-bottom: 1px dashed var(--line);
+}
+.row label { font-weight: 500; }
+.row .hint { grid-column: 1 / -1; color: var(--muted); font-size: 0.85rem; margin-top: -2px; }
+.unit { display: flex; align-items: center; gap: 6px; }
+.unit input, .unit select { width: 100%; }
+.unit span { color: var(--muted); font-size: 0.9rem; min-width: 2.4ch; }
+.inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; }
+.inline select { flex: 1 1 140px; }
+.check { display: flex; align-items: center; gap: 8px; }
+
+/* ---------- log ---------- */
+.log-section { padding: 28px clamp(16px, 4vw, 40px) 40px; max-width: 1060px; }
+.log-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+.log-head h2 { font-size: 1.05rem; margin: 0; margin-right: auto; }
+.log-head label { color: var(--muted); font-size: 0.9rem; }
+#log {
+  margin-top: 8px; height: 220px; overflow: auto; background: var(--log-bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px;
+  font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: 0.85rem; line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#log .out { color: var(--charge); }
+#log .in { color: var(--ink); }
+#log .sys { color: var(--muted); font-style: italic; }
+#log .bad { color: var(--danger); }
+.manual { display: flex; gap: 8px; margin-top: 8px; }
+.manual input { flex: 1; font-family: Consolas, Menlo, monospace; }
+
+@media (prefers-reduced-motion: reduce) {
+  .usable, .fill { transition: none; }
+}
+@media (max-width: 520px) {
+  .row { grid-template-columns: 1fr 112px; }
+}
+
+.conn input[type=number] { width: 64px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; max-width: 980px; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 0.85rem; color: var(--muted); background: var(--panel); }
+.chip.on { color: var(--ink); border-color: var(--muted); }
+.chip.fault { color: var(--danger); border-color: var(--danger); }
+.meta { color: var(--muted); font-size: 0.85rem; margin-top: 10px; }
+.cmds { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+.cal { display: grid; grid-template-columns: 1fr 132px auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.cal .hint { grid-column: 1 / -1; color: var(--muted); font-size: 0.85rem; margin-top: -2px; }
+</style>
 </head>
 <body>
-<h1>BatteryMonitor Configurator</h1>
-<p>Placeholder page. Replace this file with the project's actual configurator tool.</p>
+
+<header class="bar">
+  <h1>Battery monitor setup</h1>
+  <div class="conn">
+    <label for="addr">Address</label>
+    <input id="addr" type="number" min="1" max="247" value="1">
+    <label for="baud">Speed</label>
+    <select id="baud">
+      <option>9600</option><option>19200</option><option>38400</option>
+      <option>57600</option><option selected>115200</option>
+    </select>
+    <select id="parity" aria-label="Parity">
+      <option value="none">8N</option><option value="even" selected>8E</option><option value="odd">8O</option>
+    </select>
+    <select id="stop" aria-label="Stop bits"><option value="1" selected>1 stop</option><option value="2">2 stop</option></select>
+    <button id="btnConnect" class="primary">Connect</button>
+    <button id="btnDemo">Try demo</button>
+    <span id="connText" aria-live="polite"><span class="dot" id="dot"></span>Not connected</span>
+  </div>
+</header>
+
+<section class="live" aria-label="Live battery readings">
+  <div class="gauge-wrap">
+    <div class="soc-block">
+      <div class="soc-num"><span id="socBig">--</span><small>%</small></div>
+      <div class="soc-cap">usable charge</div>
+    </div>
+    <div class="cell">
+      <div class="battery" id="battery" role="img" aria-label="Battery charge level">
+        <div class="capacity"></div>
+        <div class="usable" id="usable" style="width: calc(100% - 12px);">
+          <div class="fill" id="fill" style="width: 0%;"></div>
+        </div>
+        <div class="lost-label" id="lostLabel" hidden>Lost to ageing</div>
+      </div>
+      <div class="nub"></div>
+    </div>
+  </div>
+
+  <div class="readings">
+    <div class="reading"><div class="k">Health (SoH)</div><div class="v" id="rSoh">--</div></div>
+    <div class="reading"><div class="k">Voltage</div><div class="v" id="rV">--</div></div>
+    <div class="reading"><div class="k">Current</div><div class="v" id="rI">--</div></div>
+    <div class="reading"><div class="k">Power</div><div class="v" id="rP">--</div></div>
+    <div class="reading"><div class="k">Charge left</div><div class="v" id="rRem">--</div></div>
+    <div class="reading"><div class="k">Runtime left</div><div class="v" id="rRun">--</div></div>
+    <div class="reading"><div class="k">Used (Ah out)</div><div class="v" id="rOut">--</div></div>
+    <div class="reading"><div class="k">Returned (Ah in)</div><div class="v" id="rIn">--</div></div>
+  </div>
+  <div class="chips" id="chips" aria-label="Status and diagnostics"></div>
+  <div class="meta" id="meta"></div>
+  <p class="empty-note" id="liveNote">Connect your USB-RS485 adapter and press Connect, or press Try demo to explore without hardware. The battery outline is the rated capacity; the hatched part is capacity lost to ageing.</p>
+</section>
+
+<section class="settings" aria-label="Settings">
+  <div class="actions">
+    <button id="btnRead" disabled>Read settings</button>
+    <button id="btnSend" class="primary" disabled>Send settings</button>
+    <button id="btnSave" disabled>Save in monitor</button>
+    <button id="btnDefaults" disabled>Load defaults</button>
+    <button id="btnRestart" disabled>Restart monitor</button>
+    <span id="msg" aria-live="polite"></span>
+  </div>
+
+  <div class="groups">
+    <div>
+      <fieldset>
+        <legend>Battery</legend>
+        <div class="row">
+          <label for="chem">Chemistry</label>
+          <div class="unit"><select id="chem">
+            <option value="0">Lead-acid</option>
+            <option value="1" selected>LiFePO4</option>
+            <option value="2">Li-ion (NMC)</option>
+          </select></div>
+        </div>
+        <div class="row">
+          <label for="cells">Cells in series</label>
+          <div class="unit"><input id="cells" type="number" min="1" max="32" step="1" value="8"></div>
+          <div class="hint" id="cellsHint"></div>
+        </div>
+        <div class="row">
+          <label for="cap">Nominal capacity</label>
+          <div class="unit"><input id="cap" type="number" min="0.1" step="0.1" value="10"><span>Ah</span></div>
+          <div class="hint">From the battery label, when new.</div>
+        </div>
+        <div class="row">
+          <label for="lcap">Learned usable capacity</label>
+          <div class="unit"><input id="lcap" type="number" min="0.1" step="0.01" value="10"><span>Ah</span></div>
+          <div class="hint">Updated after each full-to-empty cycle. Health = learned ÷ nominal.</div>
+        </div>
+        <div class="inline">
+          <button id="btnTypical" type="button">Fill typical values for this battery</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Full and empty detection</legend>
+        <p class="group-note">Usable charge is set to 100 % when the battery is confirmed full and to 0 % at the usable discharge limit.</p>
+        <div class="row">
+          <label for="vfull">Full at</label>
+          <div class="unit"><input id="vfull" type="number" step="0.01"><span>V</span></div>
+        </div>
+        <div class="row">
+          <label for="itail">and charge current below</label>
+          <div class="unit"><input id="itail" type="number" step="0.01" min="0"><span>A</span></div>
+        </div>
+        <div class="row">
+          <label for="fullHold">for at least</label>
+          <div class="unit"><input id="fullHold" type="number" step="1" min="1" max="3600"><span>s</span></div>
+        </div>
+        <div class="row">
+          <label for="vempty">Empty at</label>
+          <div class="unit"><input id="vempty" type="number" step="0.01"><span>V</span></div>
+        </div>
+        <div class="row">
+          <label for="emptyHold">while discharging for</label>
+          <div class="unit"><input id="emptyHold" type="number" step="1" min="1" max="3600"><span>s</span></div>
+        </div>
+        <div class="row">
+          <label for="ceff">Charge efficiency</label>
+          <div class="unit"><input id="ceff" type="number" step="0.1" min="50" max="100"><span>%</span></div>
+          <div class="hint">Share of charge put in that can be taken out again.</div>
+        </div>
+        <div class="row">
+          <label for="rest">Resting-voltage correction after</label>
+          <div class="unit"><input id="rest" type="number" step="1" min="0" max="1440"><span>min</span></div>
+          <div class="hint">0 turns it off. Leave off unless the battery’s resting voltage tracks charge well.</div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Charge counters</legend>
+        <div class="row">
+          <label for="saveMin">Save counters at least every</label>
+          <div class="unit"><input id="saveMin" type="number" step="1" min="1" max="120"><span>min</span></div>
+          <div class="hint">Also saved after every 1 % change and at each full or empty event.</div>
+        </div>
+        <div class="inline">
+          <input id="socSet" type="number" min="0" max="100" step="0.1" value="100" aria-label="Usable charge in percent" style="width: 100px;"><span>%</span>
+          <button id="btnSoc" type="button" disabled>Set usable charge</button>
+        </div>
+        <div class="cmds">
+          <button id="btnResetAh" type="button" disabled>Reset Ah totals</button>
+          <button id="btnResetSoh" type="button" disabled>Reset health to 100 %</button>
+        </div>
+      </fieldset>
+    </div>
+
+    <div>
+      <fieldset>
+        <legend>Current sensor (ACS758)</legend>
+        <div class="inline">
+          <select id="acsModel" aria-label="Sensor model">
+            <option value="40">050B (±50 A)</option>
+            <option value="20">100B (±100 A)</option>
+            <option value="13.3">150B (±150 A)</option>
+            <option value="10">200B (±200 A)</option>
+          </select>
+          <select id="acsSupply" aria-label="Sensor supply">
+            <option value="5" selected>powered at 5 V</option>
+            <option value="3.3">powered at 3.3 V</option>
+          </select>
+          <button id="btnAcsUse" type="button">Use</button>
+        </div>
+        <div class="row">
+          <label for="acs">Sensitivity</label>
+          <div class="unit"><input id="acs" type="number" step="0.1" min="1" max="200"><span>mV/A</span></div>
+        </div>
+        <div class="row">
+          <label for="zero">Output at 0 A</label>
+          <div class="unit"><input id="zero" type="number" step="1" min="0" max="5000"><span>mV</span></div>
+          <div class="hint">Sensor output now: <span id="sensorNow">--</span>. <button id="btnZero" type="button" disabled>Calibrate zero</button> with no current flowing.</div>
+        </div>
+        <div class="row">
+          <label for="iinv">Reverse current direction</label>
+          <div class="unit check"><input id="iinv" type="checkbox"></div>
+          <div class="hint">Tick if charging shows as negative current.</div>
+        </div>
+        <div class="row">
+          <label for="idead">Ignore currents below</label>
+          <div class="unit"><input id="idead" type="number" step="1" min="0" max="10000"><span>mA</span></div>
+        </div>
+        <div class="row">
+          <label for="iself">Monitor’s own supply current</label>
+          <div class="unit"><input id="iself" type="number" step="1" min="0" max="1000"><span>mA</span></div>
+          <div class="hint">Set when the monitor is powered from the battery outside the sensor, so its own use is counted. 0 if its supply passes through the sensor.</div>
+        </div>
+        <div class="row">
+          <label for="igain">Current gain</label>
+          <div class="unit"><input id="igain" type="number" step="0.0001" min="0.9" max="1.1"></div>
+        </div>
+        <div class="cal">
+          <label for="iRef">Reference ammeter reads</label>
+          <div class="unit"><input id="iRef" type="number" step="0.001"><span>A</span></div>
+          <button id="btnCalI" type="button" disabled>Calibrate current</button>
+          <div class="hint">Run a steady current of about 4–5 A, enter the reference reading, then Send and Save.</div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Voltage measurement</legend>
+        <div class="row">
+          <label for="r1">Top resistor R1</label>
+          <div class="unit"><input id="r1" type="number" step="0.1" min="0" value="100"><span>kΩ</span></div>
+        </div>
+        <div class="row">
+          <label for="r2">Bottom resistor R2</label>
+          <div class="unit"><input id="r2" type="number" step="0.1" min="0.1" value="10"><span>kΩ</span></div>
+          <div class="hint" id="divHint"></div>
+        </div>
+        <div class="row">
+          <label for="vgain">Voltage gain</label>
+          <div class="unit"><input id="vgain" type="number" step="0.0001" min="0.9" max="1.1"></div>
+        </div>
+        <div class="cal">
+          <label for="vRef">Reference voltmeter reads</label>
+          <div class="unit"><input id="vRef" type="number" step="0.001"><span>V</span></div>
+          <button id="btnCalV" type="button" disabled>Calibrate voltage</button>
+          <div class="hint">Apply about 24 V, enter the reference reading, then Send and Save.</div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Communication</legend>
+        <p class="group-note">New communication settings take effect after Save in monitor and Restart monitor. Then change the settings at the top to match.</p>
+        <div class="row">
+          <label for="slave">Modbus address</label>
+          <div class="unit"><input id="slave" type="number" min="1" max="247" step="1"></div>
+        </div>
+        <div class="row">
+          <label for="mbBaud">Speed</label>
+          <div class="unit"><select id="mbBaud">
+            <option value="0">9600</option><option value="1">19200</option><option value="2">38400</option>
+            <option value="3">57600</option><option value="4">115200</option>
+          </select></div>
+        </div>
+        <div class="row">
+          <label for="mbParity">Parity</label>
+          <div class="unit"><select id="mbParity"><option value="0">None</option><option value="1">Even</option><option value="2">Odd</option></select></div>
+        </div>
+        <div class="row">
+          <label for="mbStop">Stop bits</label>
+          <div class="unit"><select id="mbStop"><option value="1">1</option><option value="2">2</option></select></div>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+</section>
+
+<section class="log-section" aria-label="Communication log">
+  <div class="log-head">
+    <h2>Messages</h2>
+    <label class="check"><input type="checkbox" id="logLive"> Show live readings</label>
+    <label class="check"><input type="checkbox" id="pollOn" checked> Update readings twice a second</label>
+  </div>
+  <div id="log" role="log"></div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+/* ------------------------------------------------------------------
+   Register map (see docs/register_map.md)
+------------------------------------------------------------------- */
+const MEAS_START = 0, MEAS_COUNT = 26, CFG_START = 100, CFG_COUNT = 26;
+const REG_CMD = 200, REG_SETSOC = 201;
+const CMD = { SAVE: 1, ZERO: 2, SOC_FULL: 3, SOC_EMPTY: 4, RESET_AH: 5, DEFAULTS: 6, RESTART: 7, RESET_SOH: 8 };
+
+// field id, register, size (1 or 2 registers), scale (UI value x scale = register value)
+const FIELDS = [
+  ['slave', 100, 1, 1], ['mbBaud', 101, 1, 1], ['mbParity', 102, 1, 1], ['mbStop', 103, 1, 1],
+  ['cap', 104, 2, 1000], ['ceff', 106, 1, 10], ['chem', 107, 1, 1], ['cells', 108, 1, 1],
+  ['vfull', 109, 1, 1000], ['itail', 110, 1, 1000], ['fullHold', 111, 1, 1],
+  ['vempty', 112, 1, 1000], ['emptyHold', 113, 1, 1], ['acs', 114, 1, 10], ['zero', 115, 1, 1],
+  ['iinv', 116, 1, 1], ['idead', 118, 1, 1], ['iself', 119, 1, 1], ['rest', 120, 1, 1],
+  ['saveMin', 121, 1, 1], ['lcap', 122, 2, 1000], ['vgain', 124, 1, 10000], ['igain', 125, 1, 10000],
+];
+const REG_VDIV = 117;
+const STATUS_BITS = ['Charging', 'Discharging', 'Resting', 'Full', 'Empty', 'Calibrated', 'Learning capacity'];
+const DIAG_BITS = ['ADC not responding', 'Current sensor fault', 'Below 18 V', 'Above 32 V',
+  'Voltage input open', 'Over 50 A', 'Default settings in use', 'Counters not restored', 'Flash write failed'];
+const CHEM = [
+  { name: 'lead-acid', nominal: 2.0,  full: 2.40, empty: 1.85, ceff: 90 },
+  { name: 'LiFePO4',   nominal: 3.2,  full: 3.50, empty: 2.80, ceff: 99 },
+  { name: 'Li-ion',    nominal: 3.65, full: 4.15, empty: 3.20, ceff: 99 },
+];
+const ADC_MAX_V = 3.0;
+let lastData = null;
+
+/* ------------------------------------------------------------------
+   Log and messages
+------------------------------------------------------------------- */
+function log(kind, text, live) {
+  if (live && !$('logLive').checked) return;
+  const line = document.createElement('div');
+  line.className = kind;
+  line.textContent = new Date().toLocaleTimeString() + '  ' + text;
+  const box = $('log');
+  box.appendChild(line);
+  while (box.childElementCount > 400) box.firstChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+function setMsg(text, isError) { $('msg').textContent = text; $('msg').className = isError ? 'err' : ''; }
+const hex = (bytes) => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(' ');
+
+/* ------------------------------------------------------------------
+   Modbus RTU over Web Serial
+------------------------------------------------------------------- */
+function crc16(bytes) {
+  let crc = 0xFFFF;
+  for (const b of bytes) {
+    crc ^= b;
+    for (let k = 0; k < 8; k++) crc = (crc & 1) ? (crc >>> 1) ^ 0xA001 : crc >>> 1;
+  }
+  return crc;
+}
+function withCrc(arr) { const c = crc16(arr); return Uint8Array.from([...arr, c & 0xFF, c >> 8]); }
+
+const EXC = { 1: 'function not supported', 2: 'register does not exist', 3: 'value not accepted', 4: 'device could not do it' };
+
+let port = null, reader = null, writer = null, demo = null, connected = false;
+let rx = [], queue = Promise.resolve(), busy = 0;
+
+async function readLoop() {
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) rx.push(...value);
+    }
+  } catch (err) {
+    if (connected) log('bad', 'Connection lost: ' + err.message);
+  }
+  if (connected) disconnect();
+}
+
+// Looks for a valid Modbus reply anywhere in the received bytes, so a local
+// echo of our own request or stray noise bytes before the reply are skipped.
+function findFrame(buf, addr, fc, expectedLen) {
+  for (let off = 0; off + 5 <= buf.length; off++) {
+    if (buf[off] !== addr) continue;
+    if (buf[off + 1] === (fc | 0x80)) {
+      const fr = Uint8Array.from(buf.slice(off, off + 5));
+      if (crc16(fr) === 0) return fr;
+    } else if (buf[off + 1] === fc && off + expectedLen <= buf.length) {
+      const fr = Uint8Array.from(buf.slice(off, off + expectedLen));
+      if (crc16(fr) === 0) return fr;
+    }
+  }
+  return null;
+}
+
+function looksLikeText(buf) {
+  if (buf.length < 6) return false;
+  const printable = buf.filter(b => (b >= 32 && b < 127) || b === 10 || b === 13).length;
+  return printable / buf.length > 0.8;
+}
+
+// One request, one response. Resolves with the response bytes or throws.
+function transact(frame, expectedLen, live) {
+  busy++;
+  const job = queue.then(async () => {
+    if (!connected) throw new Error('Not connected');
+    rx = [];
+    log('out', '> ' + hex(frame), live);
+    await writer.write(frame);
+    const t0 = performance.now();
+    let resp = null;
+    while (performance.now() - t0 < 600) {
+      resp = findFrame(rx, frame[0], frame[1], expectedLen);
+      if (resp) break;
+      await new Promise(r => setTimeout(r, 5));
+    }
+    if (!resp) {
+      if (rx.length === 0) throw new Error('No answer. Check A/B wiring, address and speed/parity.');
+      log('bad', '< ' + hex(rx.slice(0, 64)) + (rx.length > 64 ? ' …' : ''));
+      if (looksLikeText(rx)) throw new Error('The monitor is sending text, not Modbus. Is it still running a test program? Flash the full monitor firmware.');
+      throw new Error('Damaged reply (CRC). Check A/B wiring, GND between adapter and board, and that parity is Even on both sides.');
+    }
+    log('in', '< ' + hex(resp), live);
+    if (resp[1] & 0x80) throw new Error('Monitor refused: ' + (EXC[resp[2]] || 'code ' + resp[2]));
+    return resp;
+  });
+  queue = job.catch(() => {}).then(() => { busy--; });
+  return job;
+}
+
+async function readRegs(start, count, live) {
+  if (demo) { busy++; try { return demo.read(start, count); } finally { busy--; } }
+  const a = Number($('addr').value);
+  const resp = await transact(withCrc([a, 3, start >> 8, start & 0xFF, count >> 8, count & 0xFF]), 5 + 2 * count, live);
+  const out = [];
+  for (let k = 0; k < count; k++) out.push((resp[3 + 2 * k] << 8) | resp[4 + 2 * k]);
+  return out;
+}
+
+async function writeRegs(start, values) {
+  if (demo) { demo.write(start, values); log('sys', 'Demo write ' + start + ': ' + values.join(', ')); return; }
+  const a = Number($('addr').value);
+  const n = values.length;
+  const body = [a, 16, start >> 8, start & 0xFF, n >> 8, n & 0xFF, n * 2];
+  for (const v of values) body.push((v >> 8) & 0xFF, v & 0xFF);
+  await transact(withCrc(body), 8);
+}
+
+async function command(code) { await writeRegs(REG_CMD, [code]); }
+
+async function connect() {
+  if (!('serial' in navigator)) {
+    setMsg('This browser cannot open serial ports. Use Chrome or Edge on a computer, or press Try demo.', true);
+    return;
+  }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: Number($('baud').value), dataBits: 8, parity: $('parity').value,
+                      stopBits: Number($('stop').value) });
+  } catch (err) {
+    if (err.name !== 'NotFoundError') setMsg('Could not open the port: ' + err.message, true);
+    port = null;
+    return;
+  }
+  reader = port.readable.getReader();
+  writer = port.writable.getWriter();
+  connected = true;
+  setConnState('serial');
+  readLoop();
+  try {
+    const v = await readRegs(0, 1);
+    log('sys', 'Monitor found, firmware ' + fwText(v[0]) + '.');
+    await readSettings();
+  } catch (err) {
+    setMsg(err.message, true);
+  }
+}
+
+async function disconnect() {
+  connected = false;
+  if (demo) { demo = null; setConnState('off'); return; }
+  try { if (reader) { await reader.cancel(); reader.releaseLock(); } } catch (e) {}
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = reader = writer = null;
+  setConnState('off');
+}
+
+function startDemo() {
+  demo = new DemoMonitor();
+  connected = true;
+  setConnState('demo');
+  log('sys', 'Demo started. Nothing is sent to real hardware.');
+  readSettings();
+}
+
+function setConnState(mode) {
+  const on = mode !== 'off';
+  $('dot').className = 'dot' + (mode === 'serial' ? ' on' : mode === 'demo' ? ' demo' : '');
+  $('connText').lastChild.textContent = mode === 'serial' ? 'Connected' : mode === 'demo' ? 'Demo' : 'Not connected';
+  $('btnConnect').textContent = on ? 'Disconnect' : 'Connect';
+  $('btnDemo').disabled = on;
+  ['addr', 'baud', 'parity', 'stop'].forEach(id => $(id).disabled = on);
+  ['btnRead', 'btnSend', 'btnSave', 'btnDefaults', 'btnRestart', 'btnZero', 'btnSoc',
+   'btnResetAh', 'btnResetSoh', 'btnCalI', 'btnCalV'].forEach(id => $(id).disabled = !on);
+  if (!on) { $('liveNote').hidden = false; $('liveNote').className = 'empty-note'; $('liveNote').textContent = 'Disconnected. Press Connect or Try demo.'; }
+}
+
+/* ------------------------------------------------------------------
+   Settings
+------------------------------------------------------------------- */
+const u32 = (hi, lo) => ((hi << 16) >>> 0) + lo;
+const s32 = (hi, lo) => (hi << 16) | lo;
+const fwText = (v) => (v >> 8) + '.' + String(v & 0xFF).padStart(2, '0');
+function dividerRatio() { const r1 = parseFloat($('r1').value), r2 = parseFloat($('r2').value); return (r1 + r2) / r2; }
+
+function fieldValue(id) {
+  const el = $(id);
+  return el.type === 'checkbox' ? (el.checked ? 1 : 0) : parseFloat(el.value);
+}
+
+async function readSettings() {
+  try {
+    const r = await readRegs(CFG_START, CFG_COUNT);
+    const at = (reg) => r[reg - CFG_START];
+    for (const [id, reg, size, scale] of FIELDS) {
+      const raw = size === 2 ? u32(at(reg), at(reg + 1)) : at(reg);
+      const el = $(id);
+      if (el.type === 'checkbox') el.checked = raw !== 0;
+      else el.value = Number((raw / scale).toFixed(4));
+    }
+    const ratio = at(REG_VDIV) / 1000;
+    if (Math.abs(dividerRatio() - ratio) > 0.005) {
+      const r2 = parseFloat($('r2').value) || 10;
+      $('r1').value = Number(((ratio - 1) * r2).toFixed(2));
+    }
+    updateHints();
+    setMsg('Settings read from the monitor.');
+  } catch (err) { setMsg(err.message, true); }
+}
+
+function buildSettings() {
+  const regs = new Array(CFG_COUNT).fill(0);
+  for (const [id, reg, size, scale] of FIELDS) {
+    const v = fieldValue(id);
+    if (!Number.isFinite(v)) return { error: 'Fill in every setting (' + id + ' is empty).' };
+    const raw = Math.round(v * scale);
+    if (raw < 0) return { error: 'Settings cannot be negative.' };
+    if (size === 2) { regs[reg - CFG_START] = (raw >>> 16) & 0xFFFF; regs[reg - CFG_START + 1] = raw & 0xFFFF; }
+    else { if (raw > 65535) return { error: 'A value is too large (' + id + ').' }; regs[reg - CFG_START] = raw; }
+  }
+  const ratio = dividerRatio();
+  if (!(ratio >= 1 && ratio <= 65)) return { error: 'Check the divider resistors.' };
+  regs[REG_VDIV - CFG_START] = Math.round(ratio * 1000);
+  if (fieldValue('vempty') >= fieldValue('vfull')) return { error: 'Empty voltage must be lower than full voltage.' };
+  return { regs };
+}
+
+async function sendSettings() {
+  const { regs, error } = buildSettings();
+  if (error) { setMsg(error, true); return; }
+  try {
+    await writeRegs(CFG_START, regs);
+    await readSettings();
+    setMsg('Settings sent. Press Save in monitor to keep them after power-off.');
+  } catch (err) { setMsg(err.message, true); }
+}
+
+async function runCmd(code, okText, confirmText) {
+  if (confirmText && !confirm(confirmText)) return;
+  try {
+    await command(code);
+    if (code === CMD.ZERO || code === CMD.DEFAULTS || code === CMD.RESET_SOH) await readSettings();
+    setMsg(okText);
+  } catch (err) { setMsg(err.message, true); }
+}
+
+/* ------------------------------------------------------------------
+   Live readings
+------------------------------------------------------------------- */
+function showData(r) {
+  const d = {
+    fw: r[0], status: r[1], diag: r[2], v: r[3] / 1000, i: s32(r[4], r[5]) / 1000, p: s32(r[6], r[7]) / 1000,
+    soc: r[8] / 100, rem: u32(r[9], r[10]) / 1000, out: u32(r[11], r[12]) / 1000, inn: u32(r[13], r[14]) / 1000,
+    soh: r[15] / 100, lcap: u32(r[16], r[17]) / 1000, run: r[18], sensor: r[19], cycles: r[20] / 10,
+    fulls: r[21], up: u32(r[22], r[23]), crcErr: r[24], rate: r[25],
+  };
+  lastData = d;
+  const usablePct = Math.max(5, Math.min(100, d.soh));
+  $('usable').style.width = 'calc((100% - 12px) * ' + (usablePct / 100) + ')';
+  $('fill').style.width = Math.max(0, Math.min(100, d.soc)) + '%';
+  $('fill').style.backgroundColor = d.soc < 10 ? 'var(--danger)' : d.soc < 20 ? 'var(--drain)' : 'var(--accent)';
+  $('lostLabel').hidden = d.soh > 96;
+  $('socBig').textContent = d.soc.toFixed(1);
+  $('battery').setAttribute('aria-label', 'Usable charge ' + d.soc.toFixed(1) + ' percent, health ' + d.soh.toFixed(1) + ' percent');
+
+  $('rSoh').textContent = d.soh.toFixed(1) + ' %';
+  $('rV').textContent = d.v.toFixed(2) + ' V';
+  $('rI').textContent = (d.i > 0 ? '+' : '') + d.i.toFixed(2) + ' A';
+  $('rP').textContent = d.p.toFixed(1) + ' W';
+  $('rRem').textContent = d.rem.toFixed(2) + ' of ' + d.lcap.toFixed(2) + ' Ah';
+  $('rRun').textContent = d.run === 0xFFFF ? 'Not discharging' : Math.floor(d.run / 60) + ' h ' + (d.run % 60) + ' min';
+  $('rOut').textContent = d.out.toFixed(3) + ' Ah';
+  $('rIn').textContent = d.inn.toFixed(3) + ' Ah';
+  $('sensorNow').textContent = d.sensor + ' mV';
+
+  const chips = [];
+  STATUS_BITS.forEach((name, b) => { if (d.status & (1 << b)) chips.push(`<span class="chip on">${name}</span>`); });
+  DIAG_BITS.forEach((name, b) => { if (d.diag & (1 << b)) chips.push(`<span class="chip fault">${name}</span>`); });
+  if (!(d.status & 32)) chips.push('<span class="chip">Not yet calibrated by a full or empty event</span>');
+  $('chips').innerHTML = chips.join('');
+  $('meta').textContent = 'Firmware ' + fwText(d.fw) + '. ' + d.rate + ' measurements per second. Up ' +
+    Math.floor(d.up / 3600) + ' h ' + Math.floor(d.up % 3600 / 60) + ' min. ' + d.cycles.toFixed(1) +
+    ' equivalent full cycles, ' + d.fulls + ' full charges. ' + d.crcErr + ' damaged messages received.';
+  $('liveNote').hidden = true;
+}
+
+setInterval(async () => {
+  if (!connected || !$('pollOn').checked || busy > 0) return;
+  try { showData(await readRegs(MEAS_START, MEAS_COUNT, true)); }
+  catch (err) { log('bad', err.message); }
+}, 500);
+
+/* ------------------------------------------------------------------
+   Helpers
+------------------------------------------------------------------- */
+function updateHints() {
+  const c = CHEM[Number($('chem').value)];
+  const n = parseInt($('cells').value, 10) || 0;
+  $('cellsHint').textContent = n + ' × ' + c.nominal + ' V = ' + (n * c.nominal).toFixed(1) + ' V nominal';
+  const ratio = dividerRatio(), hint = $('divHint');
+  if (!Number.isFinite(ratio) || ratio < 1) { hint.textContent = 'Enter both resistor values.'; hint.className = 'hint warn'; return; }
+  const vmax = ADC_MAX_V * ratio, vfull = parseFloat($('vfull').value);
+  hint.textContent = 'Ratio ' + ratio.toFixed(2) + ', measures up to ' + vmax.toFixed(1) + ' V with 3 V at the ADC';
+  hint.className = 'hint';
+  if (vfull > vmax) { hint.textContent += '. Too low for ' + vfull + ' V: increase R1.'; hint.className = 'hint warn'; }
+}
+
+function fillTypical() {
+  const c = CHEM[Number($('chem').value)];
+  const n = parseInt($('cells').value, 10) || 1;
+  const cap = parseFloat($('cap').value) || 10;
+  $('vfull').value = (c.full * n).toFixed(2);
+  $('vempty').value = (c.empty * n).toFixed(2);
+  $('ceff').value = c.ceff;
+  $('itail').value = Number((cap * 0.03).toFixed(2));
+  if (!$('fullHold').value) $('fullHold').value = 60;
+  if (!$('emptyHold').value) $('emptyHold').value = 10;
+  updateHints();
+  setMsg('Typical values filled in for ' + n + ' ' + c.name + ' cells. Press Send settings to use them.');
+}
+
+function calibrate(kind) {
+  if (!lastData) { setMsg('Wait for live readings first.', true); return; }
+  const ref = parseFloat($(kind === 'v' ? 'vRef' : 'iRef').value);
+  const meas = kind === 'v' ? lastData.v : lastData.i;
+  if (!Number.isFinite(ref) || ref === 0) { setMsg('Enter the reference reading.', true); return; }
+  if (Math.abs(meas) < (kind === 'v' ? 5 : 1)) { setMsg(kind === 'v' ? 'Apply at least 5 V first.' : 'Run at least 1 A, ideally 4–5 A.', true); return; }
+  const gainEl = $(kind === 'v' ? 'vgain' : 'igain');
+  const g = parseFloat(gainEl.value) * ref / meas;
+  if (!(g >= 0.9 && g <= 1.1)) { setMsg('The correction would be more than 10 %. Check the sensor settings first.', true); return; }
+  gainEl.value = g.toFixed(4);
+  setMsg((kind === 'v' ? 'Voltage' : 'Current') + ' gain set to ' + g.toFixed(4) + '. Press Send settings, then Save in monitor.');
+}
+
+$('btnAcsUse').onclick = () => {
+  const s = parseFloat($('acsSupply').value);
+  $('acs').value = Number((parseFloat($('acsModel').value) * s / 5).toFixed(1));
+  $('zero').value = Math.round(s * 500);
+  setMsg('Sensitivity set to ' + $('acs').value + ' mV/A. Calibrate zero for the exact 0 A value.');
+};
+$('btnTypical').onclick = fillTypical;
+['chem', 'cells', 'r1', 'r2', 'vfull'].forEach(id => $(id).addEventListener('input', updateHints));
+$('btnConnect').onclick = () => (connected ? disconnect() : connect());
+$('btnDemo').onclick = startDemo;
+$('btnRead').onclick = readSettings;
+$('btnSend').onclick = sendSettings;
+$('btnSave').onclick = () => runCmd(CMD.SAVE, 'Saved in the monitor.');
+$('btnDefaults').onclick = () => runCmd(CMD.DEFAULTS, 'Defaults loaded. Press Save in monitor to keep them.', 'Replace the settings with defaults? The Modbus address is kept.');
+$('btnRestart').onclick = () => runCmd(CMD.RESTART, 'Monitor restarting. If you changed communication settings, disconnect and reconnect with the new ones.');
+$('btnZero').onclick = () => runCmd(CMD.ZERO, 'Zero calibrated. Press Save in monitor to keep it.', 'Make sure no current flows through the sensor, then press OK.');
+$('btnResetAh').onclick = () => runCmd(CMD.RESET_AH, 'Ah totals reset.', 'Reset the Ah in and Ah out totals to zero?');
+$('btnResetSoh').onclick = () => runCmd(CMD.RESET_SOH, 'Learned capacity set to nominal. Press Save in monitor to keep it.');
+$('btnCalV').onclick = () => calibrate('v');
+$('btnCalI').onclick = () => calibrate('i');
+$('btnSoc').onclick = async () => {
+  const pct = parseFloat($('socSet').value);
+  if (!(pct >= 0 && pct <= 100)) { setMsg('Usable charge must be between 0 and 100 %.', true); return; }
+  try { await writeRegs(REG_SETSOC, [Math.round(pct * 100)]); setMsg('Usable charge set to ' + pct + ' %.'); }
+  catch (err) { setMsg(err.message, true); }
+};
+
+/* ------------------------------------------------------------------
+   Demo monitor: register-level stand-in for the firmware
+------------------------------------------------------------------- */
+class DemoMonitor {
+  constructor() {
+    this.defaults = { 100: 1, 101: 4, 102: 1, 103: 1, 104: 0, 105: 10000, 106: 990, 107: 1, 108: 8,
+      109: 28000, 110: 300, 111: 60, 112: 22400, 113: 10, 114: 400, 115: 2500, 116: 0, 117: 11000,
+      118: 30, 119: 0, 120: 0, 121: 10, 122: 0, 123: 10000, 124: 10000, 125: 10000 };
+    this.cfg = { ...this.defaults, 123: 9310 };
+    this.rem = 6100; this.out = 12.4; this.inn = 11.9; this.t = 0; this.last = Date.now(); this.start = Date.now();
+  }
+  lcap() { return u32(this.cfg[122], this.cfg[123]); }
+  step() {
+    const now = Date.now(), dt = (now - this.last) / 1000; this.last = now; this.t += dt;
+    this.i = Math.round(3800 * Math.sin(this.t / 20));
+    if (Math.abs(this.i) < this.cfg[118]) this.i = 0;
+    const dqAh = this.i * dt / 3600 / 1000 * 60;           // sped up 60x
+    if (dqAh > 0) this.inn += dqAh; else this.out -= dqAh;
+    this.rem = Math.min(this.lcap(), Math.max(0, this.rem + dqAh * 1000 * (dqAh > 0 ? this.cfg[106] / 1000 : 1)));
+    this.v = Math.round(this.cfg[108] * (3150 + 200 * this.rem / this.lcap()) + this.i * 0.03);
+  }
+  read(start, count) {
+    if (start === 0) this.step();
+    const out = [];
+    for (let a = start; a < start + count; a++) {
+      const v = this.reg(a);
+      if (v === undefined) throw new Error('Monitor refused: register does not exist');
+      out.push(v & 0xFFFF);
+    }
+    return out;
+  }
+  reg(a) {
+    const i = this.i || 0, cap = u32(this.cfg[104], this.cfg[105]), lcap = this.lcap();
+    const p = Math.round(this.v * i / 1000), st = i > 0 ? 1 : i < 0 ? 2 : 4;
+    const up = Math.floor((Date.now() - this.start) / 1000);
+    const run = i < -this.cfg[118] ? Math.min(65534, Math.round(this.rem / -i * 60)) : 0xFFFF;
+    const m = [0x0200, st | 32 | 64, 0, this.v, i >> 16, i & 0xFFFF, p >> 16, p & 0xFFFF,
+      Math.round(this.rem * 10000 / lcap), 0, Math.round(this.rem), 0, Math.round(this.out * 1000), 0, Math.round(this.inn * 1000),
+      Math.round(lcap * 10000 / cap), lcap >> 16, lcap & 0xFFFF, run, Math.round(this.cfg[115] + i * this.cfg[114] / 10000),
+      Math.round(this.out * 10000 / cap), 3, up >> 16, up & 0xFFFF, 0, 10];
+    if (a < m.length) return m[a];
+    if (a in this.cfg) return this.cfg[a];
+    if (a === 200) return 0;
+    if (a === 201) return Math.round(this.rem * 10000 / lcap);
+    return undefined;
+  }
+  write(start, values) {
+    values.forEach((v, k) => {
+      const a = start + k;
+      if (a in this.cfg) { if (a !== 117 || v >= 1000) this.cfg[a] = v; }
+      else if (a === 201) this.rem = v * this.lcap() / 10000;
+      else if (a === 200) this.command(v);
+      else throw new Error('Monitor refused: register does not exist');
+    });
+  }
+  command(c) {
+    if (c === 2) this.cfg[115] = 2497;
+    if (c === 3) this.rem = this.lcap();
+    if (c === 4) this.rem = 0;
+    if (c === 5) { this.out = 0; this.inn = 0; }
+    if (c === 6) { const s = this.cfg[100]; this.cfg = { ...this.defaults, 100: s }; }
+    if (c === 8) { this.cfg[122] = this.cfg[104]; this.cfg[123] = this.cfg[105]; }
+  }
+}
+
+updateHints();
+if (!('serial' in navigator)) {
+  $('liveNote').textContent = 'This browser cannot open serial ports. Open this file in Chrome or Edge on a computer to connect, or press Try demo.';
+}
+</script>
 </body>
 </html>
