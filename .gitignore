@@ -2,6 +2,7 @@
 *-backups/
 *.bak
 *.kicad_prl
+*.lck
 *-cache.lib
 *-rescue.lib
 *-rescue.dcm
@@ -10,7 +11,7 @@ _autosave-*
 *.kicad_pcb-bak
 *.kicad_sch-bak
 
-# STM32 / IDE build files
+# STM32CubeIDE build output (project files .project, .cproject and .settings are kept)
 Debug/
 Release/
 Build/
@@ -18,16 +19,11 @@ build/
 *.o
 *.d
 *.elf
-*.bin
-*.hex
 *.map
 *.list
 *.su
 *.cyclo
-.settings/
 .metadata/
-.cproject
-.project
 
 # OS files
 .DS_Store
