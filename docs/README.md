@@ -1,9 +1,10 @@
 # Documentation
 
-This folder holds PDF exports of released documents: requirements, decision log, test reports and compliance matrix.
+| File | Contents |
+| --- | --- |
+| `system_overview.png` | The battery monitor in the AGV: battery, loads, charger and RS485 link to the controller |
+| `firmware_flowchart.png` | Logic flow of the firmware (start-up and main loop) |
 
-The working Word and PowerPoint files are not stored in Git. They are managed in the agreed shared location.
+PDF exports of released documents also go here: the project report, the final client presentation, the engineering decision log and the compliance matrix.
 
-It also holds the system overview and firmware flowchart images used by the project READMEs.
-
-TODO: add the released PDF exports, system_overview.png and firmware_flowchart.png here.
+The working Word and PowerPoint files are kept in the agreed shared location, not in Git.
