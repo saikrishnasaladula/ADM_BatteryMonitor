@@ -49,7 +49,7 @@ ADM_BatteryMonitor/
 
 ## Quick start
 
-1. **Hardware:** open `hardware/kicad/version6.kicad_pro` in KiCad 9 or later.
-2. **Firmware:** open the project in `firmware/` with STM32CubeIDE (File → Open Projects from File System), build, and flash with an ST-LINK.
-3. **Set up and monitor:** open `test/configurator/BatteryMonitor_Configurator.html` in Chrome or Edge, connect a USB-RS485 adapter, and click Connect.
-4. **Test:** follow `test/procedures/` (accuracy, no-load voltage, Modbus and calibration).
+1. Hardware: open `hardware/kicad/version6.kicad_pro` in KiCad 9 or later.
+2. Firmware: open the project in `firmware/` with STM32CubeIDE (File → Open Projects from File System), build, and flash with an ST-LINK.
+3. Set up and monitor: open `test/configurator/BatteryMonitor_Configurator.html` in Chrome or Edge, connect a USB-RS485 adapter, and click Connect.
+4. Test: follow `test/procedures/` (accuracy, no-load voltage, Modbus and calibration).

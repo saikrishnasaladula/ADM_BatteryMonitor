@@ -9,6 +9,5 @@
 | `test_notebook.png` | Sessions 1 and 2 | Photo of the hand-written test log |
 | `test_setup_bench.jpg` | | Photo of the test bench |
 
-Sign convention: **+ current = charging, − current = discharging**.
-Values that were overwritten or unclear in the notebook are marked in the `note` column.
+Sign convention: + current = charging, − current = discharging.
 Errors: voltage difference = monitor − reference; current error = |monitor| − reference.

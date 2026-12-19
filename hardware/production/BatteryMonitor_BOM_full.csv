@@ -60,12 +60,12 @@ U6,1,ADM2587EBRWZ-REEL7,SOIC-20W_7.5x12.8mm_P1.27mm,ADM2587EBRWZ-REEL7,C12081,JL
 U7,1,INA240A1DR,SOIC-8_3.9x4.9mm_P1.27mm,INA240A1DR,C2060769,JLCPCB
 U8,1,FM24W256-GTR,SOIC-8_3.9x4.9mm_P1.27mm,FM24W256-GTR,C66020,JLCPCB
 Y1,1,8MHz_18pF_5032,Crystal_SMD_5032-2Pin_5.0x3.2mm,ABM3-8.000MHZ-D2Y-T,C144380,JLCPCB
-C12,1,22uF/10V tantalum,CP_EIA-3216-18_Kemet-A,,,Hand-fit / not assembled
-D11,1,SM712_SOT23,SOT-23,,,Hand-fit / not assembled
-J4,1,RS485,TerminalBlock_MetzConnect_Type059_RT06304HBWC_1x04_P3.50mm_Horizontal,,,Hand-fit / not assembled
-J6,1,Bat_T (-),MountingHole_4.3mm_M4_Pad_Via,,,Hand-fit / not assembled
-J7,1,Load_T (-),MountingHole_4.3mm_M4_Pad_Via,,,Hand-fit / not assembled
-J8,1,Bat_T (+),MountingHole_4.3mm_M4_Pad_Via,,,Hand-fit / not assembled
-J9,1,Load_T (+),MountingHole_4.3mm_M4_Pad_Via,,,Hand-fit / not assembled
-R25,1,0.5m ohms,Littelfuse_SSA5931,,,Hand-fit / not assembled
-SW2,1,ADDR DIP,SW_DIP_SPSTx04_Slide_6.7x11.72mm_W6.73mm_P2.54mm_LowProfile_JPin,,,Hand-fit / not assembled
+C12,1,22uF/10V tantalum,CP_EIA-3216-18_Kemet-A,,,Hand-fit
+D11,1,SM712_SOT23,SOT-23,,,Hand-fit
+J4,1,RS485,TerminalBlock_MetzConnect_Type059_RT06304HBWC_1x04_P3.50mm_Horizontal,,,Hand-fit
+J6,1,Bat_T (-),MountingHole_4.3mm_M4_Pad_Via,,,Hand-fit
+J7,1,Load_T (-),MountingHole_4.3mm_M4_Pad_Via,,,Hand-fit
+J8,1,Bat_T (+),MountingHole_4.3mm_M4_Pad_Via,,,Hand-fit
+J9,1,Load_T (+),MountingHole_4.3mm_M4_Pad_Via,,,Hand-fit
+R25,1,0.5m ohms,Littelfuse_SSA5931,,,Hand-fit
+SW2,1,ADDR DIP,SW_DIP_SPSTx04_Slide_6.7x11.72mm_W6.73mm_P2.54mm_LowProfile_JPin,,,Hand-fit

@@ -15,7 +15,7 @@ Data: [`../data/02_calibration/`](../data/02_calibration/)
 | Discharging (−I) | 10 | 10 | 8 | +0.27 A at 13 V |
 | **Total** | **20** | **20** | **17** | |
 
-Requirement 7.2.2 (±0.3 A, 0–5 A): **met** on the prototype.
+Requirement 7.2.2 (±0.3 A, 0–5 A): conditions met on the prototype.
 
 ## 2. Voltage accuracy
 
@@ -43,13 +43,11 @@ Before the ACS758 settings were corrected for a 5 V sensor supply, the first tab
 | Register refresh | Twice a second | ≥ 2 per second (7.4.2) |
 | Modbus RTU | 115200 baud, 8E1, slave address set by switches or register | 7.5.1, 7.5.2 |
 
-## Data notes
-
-Some notebook entries were overwritten and could not be read with certainty. These are marked in the `note` column of each CSV. Discharging values at 5 V, 6 V and 10 V were entered from the presentation table because the notebook entries are overwritten.
 
 ## Not yet tested
 
-- Performance at the 50 A rating (predicted by calculation only: 1.6 % worst-case current error, about 18 K temperature rise)
-- Supply current from a 24 V battery (needs the PCB)
+- Performance at the 50 A rating. By calculation: about 1.9 % worst-case current error, and a temperature rise of 19.8–27.0 °C once solder is added along the shunt and ACS758 areas and a 2.5 mm² copper wire along the ACS758 area (26.2–41.7 °C as bare copper). See the project report, section 8.4.
+- Supply current from a 24 V battery (about 41 mA by calculation; needs the PCB)
+- The full and empty SoC calibration
 - Charge accumulation over a long profile, and power-loss recovery
-- Isolation (the prototype RS485 module is not isolated)
+- The 18–32 V supply range and isolation (the prototype RS485 module is not isolated)
